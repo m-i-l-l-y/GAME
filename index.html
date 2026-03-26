@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Music Trivia #1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-red: #D93A28;
+            --off-white: #F7E9D7;
+            --yellow: #FFD23F;
+            --dark-red: #a32a1d;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-red);
+            font-family: 'Bebas Neue', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--off-white);
+            text-align: center;
+        }
+
+        .container { width: 90%; max-width: 500px; padding: 20px; }
+
+        /* Splash Screen (Matches your Image) */
+        #splash-screen h1 { font-size: 80px; margin: 0; line-height: 0.8; }
+        #splash-screen h2 { font-size: 120px; margin: 0; line-height: 0.9; }
+        #splash-screen .number { font-size: 90px; margin: 10px 0; }
+        #splash-screen .yellow-text { color: var(--yellow); font-size: 60px; line-height: 0.9; margin: 20px 0;}
+        #splash-screen .sub-text { font-size: 45px; line-height: 1; }
+
+        .btn {
+            background-color: var(--off-white);
+            color: var(--bg-red);
+            border: none;
+            padding: 15px 40px;
+            font-family: 'Bebas Neue';
+            font-size: 30px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+
+        .btn:hover { background-color: var(--yellow); transform: scale(1.05); }
+
+        /* Game Screen */
+        #game-screen, #result-screen { display: none; }
+        .hidden { display: none !important; }
+
+        /* Audio Player Styling */
+        .audio-container {
+            background: var(--dark-red);
+            padding: 40px 20px;
+            border-radius: 20px;
+            border: 4px solid var(--yellow);
+            margin-bottom: 30px;
+        }
+
+        .play-icon {
+            font-size: 80px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: inline-block;
+        }
+        .play-icon:hover { transform: scale(1.2); color: var(--yellow); }
+
+        /* Options */
+        .options-grid { display: grid; gap: 12px; }
+        .option-btn {
+            background-color: var(--off-white);
+            color: var(--bg-red);
+            border: none;
+            padding: 18px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 22px;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: 0.2s;
+        }
+        .option-btn:hover { background-color: var(--yellow); }
+        .option-btn.correct { background-color: #4CAF50 !important; color: white; }
+        .option-btn.wrong { background-color: #f44336 !important; color: white; }
+
+        .score-box { font-size: 24px; margin-top: 20px; color: var(--yellow); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- START PAGE -->
+        <div id="splash-screen">
+            <h1>SONG AUDIO</h1>
+            <h2>TRIVIA</h2>
+            <div class="number">#1</div>
+            <div class="yellow-text">GUESS THE<br>SONG / ARTIST</div>
+            <div class="sub-text">LISTEN CAREFULLY<br>TO THE CLIP</div>
+            <button class="btn" onclick="startGame()">START GAME</button>
+        </div>
+
+        <!-- GAME PAGE -->
+        <div id="game-screen">
+            <h1 style="color: var(--yellow); font-size: 40px; margin: 0 0 10px 0;">Question <span id="q-num">1</span></h1>
+            
+            <div class="audio-container">
+                <div class="play-icon" id="playBtn" onclick="toggleAudio()">▶️</div>
+                <p style="font-family: 'Oswald'; margin-top: 10px;">CLICK TO LISTEN</p>
+                <audio id="audioPlayer"></audio>
+            </div>
+
+            <div class="options-grid" id="options"></div>
+            <div class="score-box">Score: <span id="score">0</span></div>
+        </div>
+
+        <!-- RESULT PAGE -->
+        <div id="result-screen">
+            <h1 style="font-size: 70px;">FINISH!</h1>
+            <h2 class="yellow-text" style="font-size: 50px;">YOUR FINAL SCORE:</h2>
+            <div id="final-score" style="font-size: 100px; color: var(--off-white);">0</div>
+            <button class="btn" onclick="location.reload()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        // SONG DATABASE
+        // Replace audioUrl with your own MP3 links!
+        const songsData = [
+            {
+                audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+                options: ["SoundHelix - Artist A", "The Midnight Runners", "Electric Dreams", "Daft Punk"],
+                correct: 0
+            },
+            {
+                audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+                options: ["Lady Gaga", "SoundHelix - Artist B", "The Weekend", "Dua Lipa"],
+                correct: 1
+            },
+            {
+                audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+                options: ["Queen", "Imagine Dragons", "SoundHelix - Artist C", "Coldplay"],
+                correct: 2
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        const player = document.getElementById('audioPlayer');
+        const playBtn = document.getElementById('playBtn');
+
+        function startGame() {
+            document.getElementById('splash-screen').classList.add('hidden');
+            document.getElementById('game-screen').style.display = 'block';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = songsData[currentQuestion];
+            document.getElementById('q-num').innerText = currentQuestion + 1;
+            
+            // Set up audio
+            player.src = q.audioUrl;
+            playBtn.innerText = "▶️";
+            
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const button = document.createElement('button');
+                button.innerText = opt;
+                button.classList.add('option-btn');
+                button.onclick = () => checkAnswer(index, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function toggleAudio() {
+            if (player.paused) {
+                player.play();
+                playBtn.innerText = "⏸️";
+            } else {
+                player.pause();
+                playBtn.innerText = "▶️";
+            }
+        }
+
+        function checkAnswer(index, btn) {
+            const q = songsData[currentQuestion];
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            player.pause(); // Stop music when answering
+            allBtns.forEach(b => b.disabled = true);
+
+            if (index === q.correct) {
+                btn.classList.add('correct');
+                score++;
+                document.getElementById('score').innerText = score;
+            } else {
+                btn.classList.add('wrong');
+                allBtns[q.correct].classList.add('correct');
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < songsData.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 2000);
+        }
+
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('final-score').innerText = `${score} / ${songsData.length}`;
+        }
+    </script>
+</body>
+</html>
